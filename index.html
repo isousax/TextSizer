@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculador de Tamanho de Texto · Avançado</title>
+    <style>
+      /* Variáveis e temas */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary: #667eea;
+        --primary-dark: #5568d3;
+        --secondary: #764ba2;
+        --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --card-bg: rgba(255, 255, 255, 0.98);
+        --text-main: #1e1e2f;
+        --text-soft: #4a4a6a;
+        --border-light: #e0e4f0;
+        --bg-soft: #f8faff;
+        --shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        --success: #10b981;
+        --transition: all 0.2s ease;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-gradient: linear-gradient(135deg, #1a1f3a 0%, #2d1b3a 100%);
+          --card-bg: rgba(20, 22, 36, 0.98);
+          --text-main: #eef2fb;
+          --text-soft: #b4c0e0;
+          --border-light: #2f354a;
+          --bg-soft: #24283b;
+          --shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+        }
+      }
+
+      body {
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        background: var(--bg-gradient);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        margin: 0;
+        line-height: 1.5;
+        color: var(--text-main);
+      }
+
+      .container {
+        background: var(--card-bg);
+        backdrop-filter: blur(8px);
+        border-radius: 28px;
+        box-shadow: var(--shadow-card);
+        padding: 36px 32px;
+        max-width: 780px;
+        width: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: var(--transition);
+      }
+
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 2rem;
+        margin-bottom: 6px;
+        color: var(--text-main);
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        color: var(--text-soft);
+        margin-bottom: 24px;
+        font-size: 0.95rem;
+        border-left: 4px solid var(--primary);
+        padding-left: 16px;
+      }
+
+      /* Área de texto */
+      .textarea-wrapper {
+        position: relative;
+        margin-bottom: 20px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 180px;
+        padding: 18px 20px;
+        background: var(--bg-soft);
+        border: 2px solid var(--border-light);
+        border-radius: 20px;
+        font-family: "JetBrains Mono", "Cascadia Code", monospace;
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-main);
+        resize: vertical;
+        transition: var(--transition);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.02);
+      }
+
+      textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow:
+          0 0 0 4px rgba(102, 126, 234, 0.15),
+          inset 0 1px 4px rgba(0, 0, 0, 0.05);
+      }
+
+      .char-counter-live {
+        position: absolute;
+        bottom: 12px;
+        right: 20px;
+        font-size: 0.8rem;
+        color: var(--text-soft);
+        background: var(--card-bg);
+        padding: 4px 10px;
+        border-radius: 30px;
+        backdrop-filter: blur(4px);
+        border: 1px solid var(--border-light);
+        pointer-events: none;
+      }
+
+      /* Grid de resultados principais */
+      .results-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 24px 0 20px;
+      }
+
+      .metric-card {
+        background: var(--bg-soft);
+        padding: 20px 12px;
+        border-radius: 20px;
+        text-align: center;
+        border: 1px solid var(--border-light);
+        transition: var(--transition);
+      }
+
+      .metric-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--primary);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
+      }
+
+      .metric-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+        color: var(--text-soft);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .metric-value {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: var(--primary);
+        line-height: 1.2;
+        font-feature-settings: "tnum";
+      }
+
+      .unit-toggle {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 10px;
+      }
+
+      .toggle-btn {
+        background: var(--bg-soft);
+        border: 1px solid var(--border-light);
+        color: var(--text-soft);
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .toggle-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+
+      /* Estatísticas secundárias */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 22px 0 28px;
+      }
+
+      .stat-item {
+        background: var(--bg-soft);
+        padding: 16px 8px;
+        border-radius: 18px;
+        text-align: center;
+        border: 1px solid var(--border-light);
+      }
+
+      .stat-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: var(--text-soft);
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+      }
+
+      .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--secondary);
+        font-feature-settings: "tnum";
+      }
+
+      .info-note {
+        background: rgba(102, 126, 234, 0.08);
+        padding: 14px 18px;
+        border-radius: 18px;
+        font-size: 0.85rem;
+        color: var(--text-soft);
+        margin: 18px 0 20px;
+        border-left: 5px solid var(--primary);
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .button-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .btn {
+        padding: 14px 22px;
+        border: none;
+        border-radius: 40px;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: var(--transition);
+        background: var(--bg-soft);
+        color: var(--text-main);
+        border: 1px solid var(--border-light);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex: 1 0 120px;
+        backdrop-filter: blur(5px);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+        border: none;
+        box-shadow: 0 6px 14px rgba(102, 126, 234, 0.25);
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.35);
+      }
+
+      .btn-outline:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: #1e1e2f;
+        color: white;
+        padding: 14px 24px;
+        border-radius: 60px;
+        font-weight: 500;
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        transform: translateY(10px);
+        transition:
+          opacity 0.3s,
+          transform 0.2s;
+        pointer-events: none;
+        z-index: 999;
+        border-left: 6px solid var(--success);
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Responsivo */
+      @media (max-width: 600px) {
+        .container {
+          padding: 24px 18px;
+        }
+        h1 {
+          font-size: 1.7rem;
+        }
+        .results-grid {
+          grid-template-columns: 1fr;
+        }
+        .stats-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .metric-value {
+          font-size: 1.8rem;
+        }
+        .button-group .btn {
+          flex: 1 0 100%;
+        }
+      }
+
+      /* Tooltip custom (simples) */
+      [data-tooltip] {
+        position: relative;
+        cursor: help;
+      }
+      [data-tooltip]:before {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 130%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #2d2d3a;
+        color: #fff;
+        padding: 6px 12px;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.2s;
+        z-index: 10;
+      }
+      [data-tooltip]:hover:before {
+        opacity: 1;
+        bottom: 140%;
+      }
+    </style>
+    <!-- Fonte opcional para melhor legibilidade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=JetBrains+Mono&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <h1>
+        <span>📏 TextSizer</span>
+        <span
+          style="
+            font-size: 0.9rem;
+            background: var(--primary);
+            color: white;
+            padding: 2px 12px;
+            border-radius: 40px;
+          "
+          >Pro</span
+        >
+      </h1>
+      <div class="subtitle">
+        Analise bytes, palavras, legibilidade e mais — com precisão UTF‑8
+      </div>
+
+      <!-- Alternância de unidades (Binário vs Decimal) -->
+      <div class="unit-toggle">
+        <button
+          id="unitToggleBtn"
+          class="toggle-btn active"
+          aria-pressed="true"
+        >
+          <span>🧮 KiB / MiB</span> <span style="opacity: 0.7">(IEC)</span>
+        </button>
+      </div>
+
+      <!-- Área de input com contador ao vivo -->
+      <div class="textarea-wrapper">
+        <label
+          for="textInput"
+          class="sr-only"
+          style="
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+          "
+          >Texto para análise</label
+        >
+        <textarea
+          id="textInput"
+          placeholder="Digite ou cole seu texto aqui… Experimente com emojis 😊, símbolos ou parágrafos longos."
+          aria-describedby="liveCharCount"
+        ></textarea>
+        <div class="char-counter-live" id="liveCharCount" aria-live="polite">
+          0 caracteres
+        </div>
+      </div>
+
+      <!-- Cards principais: Bytes, KB/MiB, MB/MiB -->
+      <div class="results-grid">
+        <div class="metric-card" data-tooltip="Tamanho exato em bytes (UTF‑8)">
+          <div class="metric-label">📦 Bytes</div>
+          <div class="metric-value" id="bytesResult">0</div>
+        </div>
+        <div class="metric-card" data-tooltip="Unidade selecionada (IEC ou SI)">
+          <div class="metric-label" id="kiloLabel">📁 KiB</div>
+          <div class="metric-value" id="kilobytesResult">0</div>
+        </div>
+        <div class="metric-card" data-tooltip="Unidade selecionada (IEC ou SI)">
+          <div class="metric-label" id="megaLabel">💾 MiB</div>
+          <div class="metric-value" id="megabytesResult">0</div>
+        </div>
+      </div>
+
+      <!-- Estatísticas extras em grid -->
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">🔤 Caracteres</div>
+          <div class="stat-value" id="charCount">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">🚫 Sem espaço</div>
+          <div class="stat-value" id="charNoSpaceCount">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">📖 Palavras</div>
+          <div class="stat-value" id="wordCount">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">⏱️ Leitura</div>
+          <div class="stat-value" id="readingTime">0s</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">📄 Linhas</div>
+          <div class="stat-value" id="lineCount">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">␣ Espaços</div>
+          <div class="stat-value" id="spaceCount">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">📊 Bytes/caract.</div>
+          <div class="stat-value" id="bytePerChar">—</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">📐 Densidade</div>
+          <div class="stat-value" id="density">—</div>
+        </div>
+      </div>
+
+      <!-- Info dinâmica sobre codificação -->
+      <div class="info-note">
+        <span style="font-size: 1.6rem">🧬</span>
+        <div>
+          <strong>UTF‑8 · inteligente</strong><br />
+          Caracteres ocupam 1–4 bytes. Emojis e acentos são contados
+          corretamente.<br />
+          <span id="unitDescription"
+            >Unidades IEC: 1 KiB = 1024 bytes, 1 MiB = 1024 KiB.</span
+          >
+        </div>
+      </div>
+
+      <!-- Grupo de ações -->
+      <div class="button-group">
+        <button
+          class="btn btn-outline"
+          id="exampleBtn"
+          aria-label="Carregar texto de exemplo"
+        >
+          📋 Exemplo
+        </button>
+        <button class="btn btn-outline" id="clearBtn">🧹 Limpar</button>
+        <button class="btn btn-primary" id="copyBtn">
+          📋 Copiar relatório
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast para feedback -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // Elementos DOM
+        const textInput = document.getElementById("textInput");
+        const bytesResult = document.getElementById("bytesResult");
+        const kilobytesResult = document.getElementById("kilobytesResult");
+        const megabytesResult = document.getElementById("megabytesResult");
+        const kiloLabel = document.getElementById("kiloLabel");
+        const megaLabel = document.getElementById("megaLabel");
+        const charCount = document.getElementById("charCount");
+        const charNoSpaceCount = document.getElementById("charNoSpaceCount");
+        const wordCount = document.getElementById("wordCount");
+        const lineCount = document.getElementById("lineCount");
+        const spaceCount = document.getElementById("spaceCount");
+        const readingTime = document.getElementById("readingTime");
+        const bytePerChar = document.getElementById("bytePerChar");
+        const density = document.getElementById("density");
+        const liveCharCount = document.getElementById("liveCharCount");
+        const toast = document.getElementById("toast");
+        const unitToggleBtn = document.getElementById("unitToggleBtn");
+        const unitDescription = document.getElementById("unitDescription");
+
+        // Estado
+        let useBinaryUnits = true; // true = IEC (KiB, MiB), false = SI (KB, MB)
+        let debounceTimer;
+
+        // Constantes
+        const WORDS_PER_MINUTE = 200; // média de leitura
+
+        // Atualiza UI do toggle
+        function updateToggleUI() {
+          if (useBinaryUnits) {
+            unitToggleBtn.classList.add("active");
+            unitToggleBtn.setAttribute("aria-pressed", "true");
+            unitToggleBtn.innerHTML = `<span>🧮 KiB / MiB</span> <span style="opacity:0.7;">(IEC)</span>`;
+            kiloLabel.textContent = "📁 KiB";
+            megaLabel.textContent = "💾 MiB";
+            unitDescription.textContent =
+              "Unidades IEC: 1 KiB = 1024 bytes, 1 MiB = 1024 KiB.";
+          } else {
+            unitToggleBtn.classList.remove("active");
+            unitToggleBtn.setAttribute("aria-pressed", "false");
+            unitToggleBtn.innerHTML = `<span>📊 KB / MB</span> <span style="opacity:0.7;">(SI)</span>`;
+            kiloLabel.textContent = "📁 KB";
+            megaLabel.textContent = "💾 MB";
+            unitDescription.textContent =
+              "Unidades SI: 1 KB = 1000 bytes, 1 MB = 1000 KB.";
+          }
+          calcularTamanho(); // recalcula com nova unidade
+        }
+
+        // Função principal de cálculo
+        function calcularTamanho() {
+          const texto = textInput.value;
+          const encoder = new TextEncoder();
+          const bytes = encoder.encode(texto).length;
+
+          // Atualiza bytes
+          bytesResult.textContent = bytes.toLocaleString("pt-BR");
+
+          // Define fator conforme unidade
+          const divisorKilo = useBinaryUnits ? 1024 : 1000;
+          const divisorMega = useBinaryUnits ? 1024 * 1024 : 1000 * 1000;
+
+          const kilos = bytes / divisorKilo;
+          const megas = bytes / divisorMega;
+
+          kilobytesResult.textContent =
+            kilos < 0.01 && kilos > 0
+              ? kilos.toExponential(2)
+              : kilos.toFixed(2);
+          megabytesResult.textContent =
+            megas < 0.0001 && megas > 0
+              ? megas.toExponential(2)
+              : megas.toFixed(4);
+
+          // Contagens
+          const totalChars = texto.length;
+          const charsNoSpaces = (texto.match(/[^\s]/g) || []).length;
+          const words =
+            texto.trim() === "" ? 0 : texto.trim().split(/\s+/).length;
+          const lines = texto === "" ? 0 : texto.split("\n").length;
+          const spaces = (texto.match(/ /g) || []).length; // apenas espaços normais
+
+          charCount.textContent = totalChars.toLocaleString("pt-BR");
+          charNoSpaceCount.textContent = charsNoSpaces.toLocaleString("pt-BR");
+          wordCount.textContent = words.toLocaleString("pt-BR");
+          lineCount.textContent = lines.toLocaleString("pt-BR");
+          spaceCount.textContent = spaces.toLocaleString("pt-BR");
+          liveCharCount.textContent = `${totalChars.toLocaleString("pt-BR")} caractere${totalChars !== 1 ? "s" : ""}`;
+
+          // Tempo de leitura
+          const minutes = words / WORDS_PER_MINUTE;
+          let timeStr;
+          if (minutes < 0.1) {
+            const seconds = Math.max(1, Math.round(minutes * 60));
+            timeStr = `${seconds}s`;
+          } else {
+            const mins = Math.floor(minutes);
+            const secs = Math.round((minutes - mins) * 60);
+            timeStr =
+              mins > 0
+                ? `${mins}min${secs > 0 ? " " + secs + "s" : ""}`
+                : `${secs}s`;
+          }
+          readingTime.textContent = words === 0 ? "0s" : timeStr;
+
+          // Bytes por caractere
+          if (totalChars > 0) {
+            const bpc = bytes / totalChars;
+            bytePerChar.textContent = bpc.toFixed(2);
+          } else {
+            bytePerChar.textContent = "—";
+          }
+
+          // Densidade (bytes por palavra, se houver)
+          if (words > 0) {
+            const bytesPerWord = bytes / words;
+            density.textContent = bytesPerWord.toFixed(1) + " B/pal";
+          } else {
+            density.textContent = "—";
+          }
+        }
+
+        // Debounce para performance
+        function debouncedCalcular() {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(calcularTamanho, 20);
+        }
+
+        // Funções de ação
+        function limparTexto() {
+          textInput.value = "";
+          calcularTamanho();
+          textInput.focus();
+        }
+
+        function carregarExemplo() {
+          textInput.value = `Olá! Este é um exemplo de texto com acentuação, pontuação… e até emojis! 🚀✨\n\nSegunda linha com alguns números: 42, 3.14.\nO cálculo de bytes UTF-8 considera caracteres especiais: こんにちは, ñ, ç.`;
+          calcularTamanho();
+          textInput.focus();
+        }
+
+        function copiarRelatorio() {
+          const texto = textInput.value;
+          const encoder = new TextEncoder();
+          const bytes = encoder.encode(texto).length;
+          const divisorKilo = useBinaryUnits ? 1024 : 1000;
+          const divisorMega = useBinaryUnits ? 1024 * 1024 : 1000 * 1000;
+          const kilos = bytes / divisorKilo;
+          const megas = bytes / divisorMega;
+          const unitK = useBinaryUnits ? "KiB" : "KB";
+          const unitM = useBinaryUnits ? "MiB" : "MB";
+
+          const totalChars = texto.length;
+          const charsNoSpaces = (texto.match(/[^\s]/g) || []).length;
+          const words =
+            texto.trim() === "" ? 0 : texto.trim().split(/\s+/).length;
+          const lines = texto === "" ? 0 : texto.split("\n").length;
+          const spaces = (texto.match(/ /g) || []).length;
+          const minutes = words / WORDS_PER_MINUTE;
+          const timeStr =
+            minutes < 0.1
+              ? `${Math.max(1, Math.round(minutes * 60))}s`
+              : `${Math.floor(minutes)}min`;
+
+          const relatorio = `📊 RELATÓRIO TEXTUAL
+━━━━━━━━━━━━━━━━━━━━━━
+📦 Bytes: ${bytes.toLocaleString("pt-BR")}
+📁 ${unitK}: ${kilos.toFixed(2)}
+💾 ${unitM}: ${megas.toFixed(4)}
+
+🔤 Caracteres: ${totalChars}
+🚫 Sem espaço: ${charsNoSpaces}
+📖 Palavras: ${words}
+📄 Linhas: ${lines}
+␣ Espaços: ${spaces}
+⏱️ Leitura estimada: ${timeStr}
+📐 Bytes/caractere: ${totalChars ? (bytes / totalChars).toFixed(2) : "—"}
+━━━━━━━━━━━━━━━━━━━━━━
+Codificação UTF-8 · ${useBinaryUnits ? "IEC (binário)" : "SI (decimal)"}`;
+
+          navigator.clipboard
+            .writeText(relatorio)
+            .then(() => {
+              mostrarToast("✅ Relatório copiado!");
+            })
+            .catch(() => {
+              mostrarToast("❌ Erro ao copiar");
+            });
+        }
+
+        function mostrarToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          setTimeout(() => toast.classList.remove("show"), 2800);
+        }
+
+        // Alternar unidade
+        function toggleUnits() {
+          useBinaryUnits = !useBinaryUnits;
+          updateToggleUI();
+        }
+
+        // Inicialização e listeners
+        function init() {
+          textInput.addEventListener("input", debouncedCalcular);
+          document
+            .getElementById("clearBtn")
+            .addEventListener("click", limparTexto);
+          document
+            .getElementById("exampleBtn")
+            .addEventListener("click", carregarExemplo);
+          document
+            .getElementById("copyBtn")
+            .addEventListener("click", copiarRelatorio);
+          unitToggleBtn.addEventListener("click", toggleUnits);
+
+          // Atualiza UI inicial
+          updateToggleUI();
+          textInput.focus();
+
+          // Exemplo inicial leve (opcional)
+          window.addEventListener("load", () => {
+            // pequeno placeholder visual
+            if (textInput.value === "") {
+              // não força, só foca
+            }
+          });
+        }
+
+        init();
+      })();
+    </script>
+  </body>
+</html>
